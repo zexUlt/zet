@@ -8,7 +8,8 @@ name: systemd e2e
 #
 # On every pull request, so that it can be a required check: tools/
 # ci_changes.sh decides whether the change reaches what it tests, and the
-# jobs skip otherwise. Also nightly and on demand.
+# jobs skip otherwise. Also on demand, and nightly when trunk has moved since
+# the last nightly run (tools/ci_schedule_due.sh).
 
 on:
   workflow_dispatch:
@@ -27,6 +28,9 @@ jobs:
   changes:
     name: changes
     runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
     outputs:
       systemd: ${{ steps.changes.outputs.systemd }}
     steps:
