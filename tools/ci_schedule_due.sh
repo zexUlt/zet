@@ -9,7 +9,7 @@
 # so that the run list and the fuzz soak badge, which reads scheduled runs,
 # keep showing a failure nothing has fixed. Each such run is itself a failed
 # scheduled run at the same commit, so the failure carries on until trunk
-# moves or a dispatch passes.
+# moves; a dispatch is not a scheduled run and does not end it.
 #
 # The lookup failing is not a reason to skip a night: it prints `due=true`.
 #
