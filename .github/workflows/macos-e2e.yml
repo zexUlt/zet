@@ -91,8 +91,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Not Homebrew: it has no bottles for Intel macOS, and building what it
-      # installs here took longer than the job's timeout (#164). Release
+      # Not Homebrew: it no longer builds bottles for Intel macOS, and building
+      # what it installs here took longer than the job's timeout (#164). Release
       # binaries pinned in tools/macos_toolchain.sh, cached on that file.
       # CMake, Ninja and pkg-config are the runner image's.
       - name: Restore the toolchain

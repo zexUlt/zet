@@ -2,10 +2,11 @@
 # The toolchain of the macos e2e job, without Homebrew: release binaries
 # pinned by hash, unpacked under PREFIX.
 #
-# Homebrew builds no bottles for Intel macOS any more, so on macos-15-intel
-# every formula it installs, and every outdated dependency it upgrades on the
-# way, builds from source: Go and Lima for colima, CMake, OpenSSL and Python
-# for LLVM, an hour and more, past the job's timeout (#164).
+# Homebrew no longer builds bottles for Intel macOS, so on macos-15-intel a
+# formula whose current version has none, or an outdated dependency it
+# upgrades on the way, builds from source: Go and Lima for colima, CMake,
+# OpenSSL and Python for LLVM, an hour and more, past the job's timeout
+# (#164).
 #
 #   PREFIX/bin           colima, limactl, docker, ccache
 #   PREFIX/share/lima    Lima's guest agent, found next to limactl
@@ -44,7 +45,11 @@ trap 'rm -rf "$work"' EXIT
 # fetch URL SHA256: downloads into $work and prints the file's path.
 fetch() {
     local file=$work/${1##*/}
-    curl -fsSL --retry 3 -o "$file" "$1"
+    # Inside $(...) errexit is off: each failure exits by hand.
+    if ! curl -fsSL --retry 3 -o "$file" "$1"; then
+        echo "download failed: $1" >&2
+        exit 1
+    fi
     if ! echo "$2  $file" | shasum -a 256 -c - >/dev/null; then
         echo "checksum mismatch: $1" >&2
         exit 1
