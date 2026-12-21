@@ -2,8 +2,10 @@ name: Changes
 description: Which jobs this change needs, by tools/ci_changes.sh.
 
 # Needs a checkout with history enough to reach the base: fetch-depth 0.
-# Anything but a pull request — a push to trunk, a schedule, a dispatch —
-# needs every job.
+# A schedule needs every job when trunk has moved since the workflow's last
+# finished scheduled run and none otherwise (tools/ci_schedule_due.sh); that
+# lookup needs `actions: read` in the calling job. Anything else — a push to
+# trunk, a dispatch — needs every job.
 
 outputs:
   test:
@@ -32,10 +34,29 @@ runs:
       env:
         EVENT: ${{ github.event_name }}
         BASE: ${{ github.event.pull_request.base.sha }}
+        REPO: ${{ github.repository }}
+        SHA: ${{ github.sha }}
+        WORKFLOW_REF: ${{ github.workflow_ref }}
+        GH_TOKEN: ${{ github.token }}
       run: |
         set -euo pipefail
         if [ "$EVENT" = "pull_request" ]; then
           tools/ci_changes.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+        elif [ "$EVENT" = "schedule" ]; then
+          # owner/name/.github/workflows/<file>@<ref> -> <file>
+          workflow=${WORKFLOW_REF%@*}
+          workflow=${workflow##*/}
+          status=0
+          out=$(tools/ci_schedule_due.sh "$REPO" "$workflow" "$SHA") || status=$?
+          # Back to stdout: its ::notice:: and ::error:: lines are for the runner.
+          printf '%s\n' "$out"
+          if grep -qx due=true <<<"$out"; then
+            echo .github/everything | tools/ci_changes.sh | tee -a "$GITHUB_OUTPUT"
+          else
+            # No paths: every job false.
+            tools/ci_changes.sh </dev/null | tee -a "$GITHUB_OUTPUT"
+          fi
+          exit "$status"
         else
           # Not a pull request: a path that runs everything.
           echo .github/everything | tools/ci_changes.sh | tee -a "$GITHUB_OUTPUT"

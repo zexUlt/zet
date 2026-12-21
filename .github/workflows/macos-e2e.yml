@@ -19,7 +19,8 @@ on:
     - cron: "0 4 * * *"
   # And on every pull request, so that `macos e2e` can be a required check;
   # the jobs skip when the change touches nothing on the path from the macOS
-  # client to the agent (tools/ci_changes.sh).
+  # client to the agent (tools/ci_changes.sh). The nightly run skips when
+  # trunk has not moved since the last one (tools/ci_schedule_due.sh).
   pull_request:
 
 concurrency:
@@ -33,6 +34,9 @@ jobs:
   changes:
     name: changes
     runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
     outputs:
       macos_e2e: ${{ steps.changes.outputs.macos_e2e }}
     steps:

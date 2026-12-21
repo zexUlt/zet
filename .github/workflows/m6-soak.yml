@@ -56,8 +56,25 @@ env:
   ZET_APK_CACHE: ${{ github.workspace }}/../apk-cache
 
 jobs:
+  # The weekly run skips when trunk has not moved since the last one
+  # (tools/ci_schedule_due.sh); a dispatch always runs.
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      integration: ${{ steps.changes.outputs.integration }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: changes
+        uses: ./.github/actions/changes
+
   soak:
     name: soak
+    needs: changes
+    if: needs.changes.outputs.integration == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 345
     env:

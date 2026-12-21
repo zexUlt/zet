@@ -28,11 +28,29 @@ env:
   ZET_APK_CACHE: ${{ github.workspace }}/../apk-cache
 
 jobs:
+  # The nightly run skips when trunk has not moved since the last one
+  # (tools/ci_schedule_due.sh); a dispatch always runs.
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      fuzz: ${{ steps.changes.outputs.fuzz }}
+      test: ${{ steps.changes.outputs.test }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: changes
+        uses: ./.github/actions/changes
+
   # The targets, read off the zet_add_fuzzer lines so that the matrix below
   # follows fuzz/CMakeLists.txt with no list of its own. A line the pattern
   # does not take fails here instead of leaving its target out of the soak.
   list:
     name: list fuzzers
+    needs: changes
+    if: needs.changes.outputs.fuzz == 'true'
     runs-on: ubuntu-24.04
     outputs:
       fuzzers: ${{ steps.list.outputs.fuzzers }}
@@ -119,6 +137,8 @@ jobs:
   # which runs 16 KiB of it.
   reconnect-every-offset:
     name: reconnect at every offset (64 KiB)
+    needs: changes
+    if: needs.changes.outputs.test == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
